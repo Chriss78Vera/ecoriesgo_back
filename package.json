@@ -1,0 +1,29 @@
+{
+  "name": "ecoriesgo-backend",
+  "version": "1.0.0",
+  "description": "Backend para EcoRiesgo, plataforma de evaluacion de riesgo ambiental.",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js"
+  },
+  "keywords": [
+    "ecoriesgo",
+    "express",
+    "postgresql",
+    "ods"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "morgan": "^1.10.0",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

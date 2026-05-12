@@ -1,0 +1,233 @@
+{
+  "info": {
+    "name": "EcoRiesgo API",
+    "description": "Coleccion para probar las rutas del backend EcoRiesgo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Ubicaciones",
+      "item": [
+        {
+          "name": "Listar provincias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ubicaciones/provincias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ubicaciones",
+                "provincias"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar ciudades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ubicaciones/ciudades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ubicaciones",
+                "ciudades"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar ciudades por provincia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ubicaciones/ciudades?provinciaId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ubicaciones",
+                "ciudades"
+              ],
+              "query": [
+                {
+                  "key": "provinciaId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Catalogo de ubicaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ubicaciones/catalogo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ubicaciones",
+                "catalogo"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Evaluaciones",
+      "item": [
+        {
+          "name": "Crear evaluacion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provincia_id\": 1,\n  \"ciudad_id\": 1,\n  \"zona\": \"Parque cercano a quebrada\",\n  \"descripcion\": \"Zona con basura acumulada y poca vegetacion\",\n  \"latitud\": -0.19812,\n  \"longitud\": -78.48264,\n  \"vegetacion\": \"baja\",\n  \"basura\": true,\n  \"cerca_rio\": true,\n  \"tala\": false,\n  \"pendiente\": \"media\",\n  \"inundaciones\": \"a_veces\",\n  \"deslizamientos\": \"nunca\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/evaluaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evaluaciones"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear evaluacion duplicada 420m",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provincia_id\": 1,\n  \"ciudad_id\": 1,\n  \"zona\": \"Sector cercano de prueba\",\n  \"descripcion\": \"Debe fallar si ya existe una evaluacion cerca\",\n  \"latitud\": -0.19813,\n  \"longitud\": -78.48265,\n  \"vegetacion\": \"media\",\n  \"basura\": false,\n  \"cerca_rio\": true,\n  \"tala\": false,\n  \"pendiente\": \"media\",\n  \"inundaciones\": \"a_veces\",\n  \"deslizamientos\": \"nunca\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/evaluaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evaluaciones"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar evaluaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/evaluaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evaluaciones"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener evaluacion por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/evaluaciones/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evaluaciones",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resumen dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/evaluaciones/resumen/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evaluaciones",
+                "resumen",
+                "dashboard"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Eliminar evaluacion por ID",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/evaluaciones/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evaluaciones",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5050/api"
+    }
+  ]
+}
