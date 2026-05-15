@@ -3,7 +3,6 @@ import { query } from '../config/db.js';
 const baseSelect = `
   SELECT
     e.*,
-    'Ecuador' AS pais,
     p.codigo AS provincia_codigo,
     p.nombre AS provincia_nombre,
     p.latitud AS provincia_latitud,
@@ -123,22 +122,37 @@ export const findAllEvaluations = async () => {
   return result.rows;
 };
 
-export const findEvaluationsHistory = async ({ pais, page = 1, limit = 10 } = {}) => {
+const buildEvaluationFilters = ({ provinciaId, provincia_id, ciudadId, ciudad_id } = {}) => {
+  const values = [];
+  const whereClauses = [];
+  const selectedProvinciaId = provinciaId ?? provincia_id;
+  const selectedCiudadId = ciudadId ?? ciudad_id;
+
+  if (selectedProvinciaId) {
+    values.push(Number(selectedProvinciaId));
+    whereClauses.push(`e.provincia_id = $${values.length}`);
+  }
+
+  if (selectedCiudadId) {
+    values.push(Number(selectedCiudadId));
+    whereClauses.push(`e.ciudad_id = $${values.length}`);
+  }
+
+  return {
+    values,
+    whereSql: whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '',
+    factorSql: whereClauses.length > 0 ? `AND ${whereClauses.join(' AND ')}` : ''
+  };
+};
+
+export const findEvaluationsHistory = async ({ page = 1, limit = 10, ...filters } = {}) => {
   const normalizedPage = Number.isFinite(Number(page)) && Number(page) > 0 ? Number(page) : 1;
   const normalizedLimit =
     Number.isFinite(Number(limit)) && Number(limit) > 0
       ? Math.min(Number(limit), 100)
       : 10;
   const offset = (normalizedPage - 1) * normalizedLimit;
-  const values = [];
-  const whereClauses = [];
-
-  if (pais) {
-    values.push(String(pais).trim().toLowerCase());
-    whereClauses.push(`LOWER('Ecuador') = $${values.length}`);
-  }
-
-  const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+  const { values, whereSql } = buildEvaluationFilters(filters);
   const countResult = await query(
     `
       SELECT COUNT(*)::int AS total
@@ -182,16 +196,8 @@ export const deleteEvaluationById = async (id) => {
   return result.rows[0] || null;
 };
 
-export const getDashboardSummary = async ({ pais } = {}) => {
-  const values = [];
-  const whereClauses = [];
-
-  if (pais) {
-    values.push(String(pais).trim().toLowerCase());
-    whereClauses.push(`LOWER('Ecuador') = $${values.length}`);
-  }
-
-  const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+export const getDashboardSummary = async (filters = {}) => {
+  const { values, whereSql, factorSql } = buildEvaluationFilters(filters);
 
   const totalsQuery = query(`
     SELECT
@@ -221,19 +227,19 @@ export const getDashboardSummary = async ({ pais } = {}) => {
 
   const factorQuery = query(`
     WITH factores AS (
-      SELECT 'basura' AS factor, COUNT(*)::int AS total FROM evaluaciones e WHERE basura = true ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
+      SELECT 'basura' AS factor, COUNT(*)::int AS total FROM evaluaciones e WHERE basura = true ${factorSql}
       UNION ALL
-      SELECT 'cerca_rio', COUNT(*)::int FROM evaluaciones e WHERE cerca_rio = true ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
+      SELECT 'cerca_rio', COUNT(*)::int FROM evaluaciones e WHERE cerca_rio = true ${factorSql}
       UNION ALL
-      SELECT 'tala', COUNT(*)::int FROM evaluaciones e WHERE tala = true ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
+      SELECT 'tala', COUNT(*)::int FROM evaluaciones e WHERE tala = true ${factorSql}
       UNION ALL
-      SELECT 'vegetacion_baja', COUNT(*)::int FROM evaluaciones e WHERE vegetacion = 'baja' ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
+      SELECT 'vegetacion_baja', COUNT(*)::int FROM evaluaciones e WHERE vegetacion = 'baja' ${factorSql}
       UNION ALL
-      SELECT 'pendiente_alta', COUNT(*)::int FROM evaluaciones e WHERE pendiente = 'alta' ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
+      SELECT 'pendiente_alta', COUNT(*)::int FROM evaluaciones e WHERE pendiente = 'alta' ${factorSql}
       UNION ALL
-      SELECT 'inundaciones_frecuentes', COUNT(*)::int FROM evaluaciones e WHERE inundaciones = 'frecuente' ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
+      SELECT 'inundaciones_frecuentes', COUNT(*)::int FROM evaluaciones e WHERE inundaciones = 'frecuente' ${factorSql}
       UNION ALL
-      SELECT 'deslizamientos_frecuentes', COUNT(*)::int FROM evaluaciones e WHERE deslizamientos = 'frecuente' ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
+      SELECT 'deslizamientos_frecuentes', COUNT(*)::int FROM evaluaciones e WHERE deslizamientos = 'frecuente' ${factorSql}
     )
     SELECT factor, total
     FROM factores

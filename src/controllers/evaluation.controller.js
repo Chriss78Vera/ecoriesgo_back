@@ -19,7 +19,14 @@ export const createEvaluationController = async (req, res, next) => {
 
 export const listEvaluationsController = async (req, res, next) => {
   try {
-    if (req.query.page || req.query.limit || req.query.pais) {
+    if (
+      req.query.page ||
+      req.query.limit ||
+      req.query.provinciaId ||
+      req.query.provincia_id ||
+      req.query.ciudadId ||
+      req.query.ciudad_id
+    ) {
       const history = await listEvaluationsHistoryService(req.query);
       return successResponse(res, history, 'Historial de evaluaciones obtenido correctamente');
     }
