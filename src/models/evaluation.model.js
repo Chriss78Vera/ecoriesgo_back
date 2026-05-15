@@ -3,6 +3,7 @@ import { query } from '../config/db.js';
 const baseSelect = `
   SELECT
     e.*,
+    'Ecuador' AS pais,
     p.codigo AS provincia_codigo,
     p.nombre AS provincia_nombre,
     p.latitud AS provincia_latitud,
@@ -122,6 +123,55 @@ export const findAllEvaluations = async () => {
   return result.rows;
 };
 
+export const findEvaluationsHistory = async ({ pais, page = 1, limit = 10 } = {}) => {
+  const normalizedPage = Number.isFinite(Number(page)) && Number(page) > 0 ? Number(page) : 1;
+  const normalizedLimit =
+    Number.isFinite(Number(limit)) && Number(limit) > 0
+      ? Math.min(Number(limit), 100)
+      : 10;
+  const offset = (normalizedPage - 1) * normalizedLimit;
+  const values = [];
+  const whereClauses = [];
+
+  if (pais) {
+    values.push(String(pais).trim().toLowerCase());
+    whereClauses.push(`LOWER('Ecuador') = $${values.length}`);
+  }
+
+  const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+  const countResult = await query(
+    `
+      SELECT COUNT(*)::int AS total
+      FROM evaluaciones e
+      LEFT JOIN provincias p ON p.id = e.provincia_id
+      LEFT JOIN ciudades c ON c.id = e.ciudad_id
+      ${whereSql};
+    `,
+    values
+  );
+
+  const dataResult = await query(
+    `
+      ${baseSelect}
+      ${whereSql}
+      ORDER BY e.fecha_registro DESC
+      LIMIT $${values.length + 1}
+      OFFSET $${values.length + 2};
+    `,
+    [...values, normalizedLimit, offset]
+  );
+
+  const total = countResult.rows[0]?.total ?? 0;
+
+  return {
+    items: dataResult.rows,
+    total,
+    page: normalizedPage,
+    limit: normalizedLimit,
+    totalPages: Math.ceil(total / normalizedLimit)
+  };
+};
+
 export const findEvaluationById = async (id) => {
   const result = await query(`${baseSelect} WHERE e.id = $1;`, [id]);
   return result.rows[0] || null;
@@ -132,7 +182,17 @@ export const deleteEvaluationById = async (id) => {
   return result.rows[0] || null;
 };
 
-export const getDashboardSummary = async () => {
+export const getDashboardSummary = async ({ pais } = {}) => {
+  const values = [];
+  const whereClauses = [];
+
+  if (pais) {
+    values.push(String(pais).trim().toLowerCase());
+    whereClauses.push(`LOWER('Ecuador') = $${values.length}`);
+  }
+
+  const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
   const totalsQuery = query(`
     SELECT
       COUNT(*)::int AS total_zonas,
@@ -140,43 +200,46 @@ export const getDashboardSummary = async () => {
       COUNT(*) FILTER (WHERE nivel_riesgo = 'medio')::int AS riesgo_medio,
       COUNT(*) FILTER (WHERE nivel_riesgo = 'alto')::int AS riesgo_alto,
       COALESCE(ROUND(AVG(puntaje)::numeric, 2), 0)::float AS promedio_puntaje
-    FROM evaluaciones;
-  `);
+    FROM evaluaciones e
+    ${whereSql};
+  `, values);
 
   const distributionQuery = query(`
     SELECT nivel_riesgo, color_riesgo, COUNT(*)::int AS total
-    FROM evaluaciones
+    FROM evaluaciones e
+    ${whereSql}
     GROUP BY nivel_riesgo, color_riesgo
     ORDER BY nivel_riesgo;
-  `);
+  `, values);
 
   const recentQuery = query(`
     ${baseSelect}
+    ${whereSql}
     ORDER BY e.fecha_registro DESC
     LIMIT 5;
-  `);
+  `, values);
 
   const factorQuery = query(`
     WITH factores AS (
-      SELECT 'basura' AS factor, COUNT(*)::int AS total FROM evaluaciones WHERE basura = true
+      SELECT 'basura' AS factor, COUNT(*)::int AS total FROM evaluaciones e WHERE basura = true ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
       UNION ALL
-      SELECT 'cerca_rio', COUNT(*)::int FROM evaluaciones WHERE cerca_rio = true
+      SELECT 'cerca_rio', COUNT(*)::int FROM evaluaciones e WHERE cerca_rio = true ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
       UNION ALL
-      SELECT 'tala', COUNT(*)::int FROM evaluaciones WHERE tala = true
+      SELECT 'tala', COUNT(*)::int FROM evaluaciones e WHERE tala = true ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
       UNION ALL
-      SELECT 'vegetacion_baja', COUNT(*)::int FROM evaluaciones WHERE vegetacion = 'baja'
+      SELECT 'vegetacion_baja', COUNT(*)::int FROM evaluaciones e WHERE vegetacion = 'baja' ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
       UNION ALL
-      SELECT 'pendiente_alta', COUNT(*)::int FROM evaluaciones WHERE pendiente = 'alta'
+      SELECT 'pendiente_alta', COUNT(*)::int FROM evaluaciones e WHERE pendiente = 'alta' ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
       UNION ALL
-      SELECT 'inundaciones_frecuentes', COUNT(*)::int FROM evaluaciones WHERE inundaciones = 'frecuente'
+      SELECT 'inundaciones_frecuentes', COUNT(*)::int FROM evaluaciones e WHERE inundaciones = 'frecuente' ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
       UNION ALL
-      SELECT 'deslizamientos_frecuentes', COUNT(*)::int FROM evaluaciones WHERE deslizamientos = 'frecuente'
+      SELECT 'deslizamientos_frecuentes', COUNT(*)::int FROM evaluaciones e WHERE deslizamientos = 'frecuente' ${whereClauses.length ? `AND ${whereClauses.join(' AND ')}` : ''}
     )
     SELECT factor, total
     FROM factores
     ORDER BY total DESC, factor ASC
     LIMIT 1;
-  `);
+  `, values);
 
   const [totals, distribution, recent, factor] = await Promise.all([
     totalsQuery,

@@ -3,6 +3,7 @@ import {
   deleteEvaluationService,
   getDashboardSummaryService,
   getEvaluationByIdService,
+  listEvaluationsHistoryService,
   listEvaluationsService
 } from '../services/evaluation.service.js';
 import { successResponse } from '../utils/response.js';
@@ -18,6 +19,11 @@ export const createEvaluationController = async (req, res, next) => {
 
 export const listEvaluationsController = async (req, res, next) => {
   try {
+    if (req.query.page || req.query.limit || req.query.pais) {
+      const history = await listEvaluationsHistoryService(req.query);
+      return successResponse(res, history, 'Historial de evaluaciones obtenido correctamente');
+    }
+
     const evaluations = await listEvaluationsService();
     return successResponse(res, evaluations, 'Evaluaciones obtenidas correctamente');
   } catch (error) {
@@ -59,7 +65,7 @@ export const deleteEvaluationController = async (req, res, next) => {
 
 export const getDashboardSummaryController = async (req, res, next) => {
   try {
-    const summary = await getDashboardSummaryService();
+    const summary = await getDashboardSummaryService(req.query);
     return successResponse(res, summary, 'Resumen de dashboard obtenido correctamente');
   } catch (error) {
     return next(error);

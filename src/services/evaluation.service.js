@@ -3,6 +3,7 @@ import {
   deleteEvaluationById,
   findAllEvaluations,
   findEvaluationById,
+  findEvaluationsHistory,
   findNearbyEvaluation,
   getDashboardSummary
 } from '../models/evaluation.model.js';
@@ -38,6 +39,10 @@ export const listEvaluationsService = async () => {
   return findAllEvaluations();
 };
 
+export const listEvaluationsHistoryService = async (filters) => {
+  return findEvaluationsHistory(filters);
+};
+
 export const getEvaluationByIdService = async (id) => {
   return findEvaluationById(id);
 };
@@ -46,6 +51,6 @@ export const deleteEvaluationService = async (id) => {
   return deleteEvaluationById(id);
 };
 
-export const getDashboardSummaryService = async () => {
-  return getDashboardSummary();
+export const getDashboardSummaryService = async (filters) => {
+  return getDashboardSummary(filters);
 };
